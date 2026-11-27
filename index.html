@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>MALL PROPERTY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17365d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MALL PROPERTY">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#17365d;font-family:Arial,sans-serif}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f4f6f9;padding-top:env(safe-area-inset-top)}
+  #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;background:#17365d;z-index:5;transition:opacity .3s}
+  #splash img{width:96px;height:96px;border-radius:22px}
+  #splash small{opacity:.8}
+  .bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;background:#fff;border-left:4px solid #d58b2a;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.25);padding:10px 12px;display:none;font-size:14px;color:#1e293b;gap:10px;align-items:center;justify-content:space-between}
+  .bar button,.bar a{background:#17365d;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-size:14px;text-decoration:none;cursor:pointer}
+  .bar .x{background:transparent;color:#64748b;padding:6px 8px}
+</style>
+</head>
+<body>
+<div id="splash"><img src="icons/icon-192.png" alt=""><b id="nm">MALL PROPERTY</b><small id="st">Memuat aplikasi...</small></div>
+<iframe id="app" title="MALL PROPERTY" allow="camera; microphone; geolocation; clipboard-write; fullscreen; payment" referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+<div class="bar" id="installBar"><span>Pasang <b>MALL PROPERTY</b> di layar utama HP Anda?</span><span><button id="installBtn">Pasang Aplikasi</button> <button class="x" id="installX" aria-label="Tutup">&times;</button></span></div>
+<div class="bar" id="iosBar"><span>Di iPhone: ketuk tombol <b>Bagikan</b> lalu <b>Tambahkan ke Layar Utama</b>.</span><button class="x" id="iosX" aria-label="Tutup">&times;</button></div>
+<div class="bar" id="slowBar"><span>Aplikasi belum tampil?</span><span><a id="openDirect" target="_blank" rel="noopener">Buka langsung</a> <button class="x" id="slowX" aria-label="Tutup">&times;</button></span></div>
+<div class="bar" id="offBar"><span>Tidak ada koneksi internet.</span><button id="retry">Coba lagi</button></div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var url=window.APP_URL||'';
+  var standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  $('nm').textContent=window.APP_NAME||'MALL PROPERTY';
+
+  function load(){
+    if(!url||url.indexOf('GANTI_')===0){$('st').textContent='URL aplikasi belum diisi di config.js';return}
+    $('st').textContent='Memuat aplikasi...';
+    $('app').src=url;
+    $('openDirect').href=url;
+    clearTimeout(window._slow);window._slow=setTimeout(function(){ if(!$('splash').dataset.done) $('slowBar').style.display='flex'; },15000);
+  }
+  $('app').addEventListener('load',function(){
+    if(!$('app').src||$('app').src==='about:blank')return;
+    $('splash').dataset.done='1';$('splash').style.opacity='0';setTimeout(function(){$('splash').style.display='none'},320);
+    $('slowBar').style.display='none';
+  });
+  $('slowX').onclick=function(){$('slowBar').style.display='none'};
+
+  // Koneksi
+  function net(){ $('offBar').style.display=navigator.onLine?'none':'flex'; }
+  window.addEventListener('online',function(){net();load()});window.addEventListener('offline',net);net();
+  $('retry').onclick=function(){ if(navigator.onLine){$('offBar').style.display='none';load()} };
+
+  // Tombol pasang (Chrome/Edge/Android)
+  var deferred=null;
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();deferred=e;
+    if(!standalone&&!localStorage.getItem('mp_install_dismissed'))$('installBar').style.display='flex';
+  });
+  $('installBtn').onclick=function(){
+    if(!deferred)return;deferred.prompt();
+    deferred.userChoice.finally(function(){deferred=null;$('installBar').style.display='none'});
+  };
+  $('installX').onclick=function(){try{localStorage.setItem('mp_install_dismissed','1')}catch(e){}$('installBar').style.display='none'};
+  window.addEventListener('appinstalled',function(){$('installBar').style.display='none'});
+
+  // Petunjuk iPhone/iPad (Safari tidak punya tombol pasang otomatis)
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+  if(ios&&!standalone&&!localStorage.getItem('mp_ios_dismissed'))$('iosBar').style.display='flex';
+  $('iosX').onclick=function(){try{localStorage.setItem('mp_ios_dismissed','1')}catch(e){}$('iosBar').style.display='none'};
+
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+  load();
+})();
+</script>
+</body>
+</html>
