@@ -1,6 +1,6 @@
 // Service worker: hanya menyimpan "cangkang" aplikasi (halaman pembungkus + ikon).
 // Isi aplikasi (Apps Script) TIDAK disimpan; selalu diambil langsung dari server agar data selalu terbaru.
-const CACHE = 'mp-shell-v1';
+const CACHE = 'mp-shell-v2';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
